@@ -198,14 +198,21 @@ namespace PropertyTools.Wpf
         /// <returns><c>true</c> if the property is read-only; otherwise, <c>false</c>.</returns>
         public static bool IsReadOnly(this System.ComponentModel.PropertyDescriptor pd)
         {
-            var a = pd.GetFirstAttributeOrDefault<DataAnnotations.ReadOnlyAttribute>();
-            if (a != null)
-            {
-                return a.IsReadOnly;
-            }
+			if (pd.IsReadOnly)
+			{
+				return true;
+			}
 
-            return pd.IsReadOnly;
-        }
+			var typeReadOnly1 = pd.ComponentType.GetCustomAttributes<ReadOnlyAttribute>().FirstOrDefault()?.IsReadOnly;
+			var typeReadOnly2 = pd.ComponentType.GetCustomAttributes<PropertyTools.DataAnnotations.ReadOnlyAttribute>().FirstOrDefault()?.IsReadOnly;
+			var propertyReadOnly1 = pd.GetAttributeValue<ReadOnlyAttribute, bool?>(a => a.IsReadOnly);
+			var propertyReadOnly2 = pd.GetAttributeValue<PropertyTools.DataAnnotations.ReadOnlyAttribute, bool?>(a => a.IsReadOnly);
+
+			return propertyReadOnly1 == true
+				|| propertyReadOnly2 == true
+				// ReadOnly attribute may be defined on class level
+				|| ((typeReadOnly1 == true || typeReadOnly2 == true) && (propertyReadOnly1 != false) && (propertyReadOnly2 != false));
+		}
 
         /// <summary>
         /// Gets the category for the specified property.

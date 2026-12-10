@@ -672,14 +672,12 @@ namespace PropertyTools.Wpf
                 return;
             }
 
-            if (descriptor.GetAttributeValue<System.ComponentModel.ReadOnlyAttribute, bool>(a => a.IsReadOnly)
-                || descriptor.GetAttributeValue<DataAnnotations.ReadOnlyAttribute, bool>(a => a.IsReadOnly)
-                || descriptor.IsReadOnly)
-            {
-                pd.IsReadOnly = true;
-            }
+			if (descriptor.IsReadOnly())
+			{
+				pd.IsReadOnly = true;
+			}
 
-            if (descriptor.GetAttributeValue<System.ComponentModel.DataAnnotations.EditableAttribute, bool>(a => a.AllowEdit)
+			if (descriptor.GetAttributeValue<System.ComponentModel.DataAnnotations.EditableAttribute, bool>(a => a.AllowEdit)
                 || descriptor.GetAttributeValue<EditableAttribute, bool>(a => a.AllowEdit))
             {
                 pd.IsEditable = true;
