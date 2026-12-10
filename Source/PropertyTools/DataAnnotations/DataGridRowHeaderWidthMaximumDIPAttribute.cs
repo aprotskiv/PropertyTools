@@ -21,7 +21,7 @@ namespace PropertyTools.DataAnnotations
 		{
 		}
 
-		public DataGridRowHeaderWidthMaximumDIPAttribute(double? DIPs)
+		public DataGridRowHeaderWidthMaximumDIPAttribute(double DIPs)
 		{
 			this.DIPs = DIPs;
 		}
@@ -30,6 +30,6 @@ namespace PropertyTools.DataAnnotations
 		/// Gets or sets 
 		/// </summary>
 		/// <value>The maximum width of the row headers in DIPs.</value>.
-		public double? DIPs { get; set; }
+		public double DIPs { get; set; }
 	}
 }

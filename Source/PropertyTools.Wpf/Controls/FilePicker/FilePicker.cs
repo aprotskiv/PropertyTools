@@ -431,7 +431,7 @@ namespace PropertyTools.Wpf
 			var ok = false;
 
 			var fileDialogService = this.FileDialogService 
-				?? new MicrosoftWin32FileDialogService();
+				?? new Win32FileDialogService();
 
 			if (this.UseOpenDialog)
 			{

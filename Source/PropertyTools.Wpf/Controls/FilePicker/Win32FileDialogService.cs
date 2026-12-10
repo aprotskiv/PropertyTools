@@ -1,5 +1,4 @@
 ﻿using Microsoft.Win32;
-using System.Linq;
 
 namespace PropertyTools.Wpf.Controls.FilePicker
 {

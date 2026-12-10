@@ -9,12 +9,14 @@
 
 namespace PropertyTools.Wpf
 {
+	using PropertyTools.DataAnnotations;
 	using PropertyTools.Wpf.Operators;
 	using System;
     using System.Collections;
     using System.Collections.Generic;
     using System.ComponentModel;
-    using System.Windows.Data;
+	using System.Linq;
+	using System.Windows.Data;
 
     /// <summary>
     /// Represents an operator for <see cref="DataGrid" /> when its ItemsSource is of type <see cref="IList" />.
@@ -29,56 +31,40 @@ namespace PropertyTools.Wpf
         {
         }
 
-        /// <summary>
-        /// Generate column definitions based on a list of items.
-        /// </summary>
-        /// <param name="list">The list of items.</param>
-        /// <returns>A sequence of column definitions.</returns>
-        /// <remarks>The constraint is that all the items in the ItemsSource's should be of the same type.
-        /// For non built in type, a
-        /// <code>public static T Parse(string s, IFormatProvider formatProvider)</code> and
-        /// <code>public string ToString(string format, IFormatProvider formatProvider)</code> should be defined.
-        /// interface type is not acceptable for no object instance can be created based on it.</remarks>
-        protected override IEnumerable<ColumnDefinition> GenerateColumnDefinitions(IList list)
+		/// <summary>
+		/// Generate column definitions based on a list of items.
+		/// </summary>
+		/// <param name="list">The list of items.</param>
+		/// <returns>A sequence of column definitions.</returns>
+		/// <remarks>The constraint is that all the items in the ItemsSource's should be of the same type.
+		/// For non built in type, a
+		/// <code>public static T Parse(string s, IFormatProvider formatProvider)</code> and
+		/// <code>public string ToString(string format, IFormatProvider formatProvider)</code> should be defined.
+		/// interface type is not acceptable for no object instance can be created based on it.</remarks>
+		protected override IEnumerable<ColumnDefinition> GenerateColumnDefinitions(IList list)
         {
             if (list == null)
             {
                 yield break;
             }
 
-            var itemType = this.GetItemType(list);
-            
-// For simple/scalar types (string, primitives, enums, etc.) skip property-based strategies
-            // and go directly to Strategy 3. Strategies 1 and 2 would otherwise expose internal
-            // properties as columns (e.g. string.Length appearing as a column header).
-            if (!IsSimpleType(itemType))
+			var itemType = this.GetItemType(list);
+
+			// For simple/scalar types (string, primitives, enums, etc.) skip property-based strategies
+			// and go directly to Strategy 3. Strategies 1 and 2 would otherwise expose internal
+			// properties as columns (e.g. string.Length appearing as a column header).
+			if (!IsSimpleType(itemType))
             {
                 // Strategy 1: get properties from IItemProperties
                 var view = CollectionViewSource.GetDefaultView(list);
                 var itemPropertiesView = view as IItemProperties;
                 if (itemPropertiesView?.ItemProperties != null && itemPropertiesView.ItemProperties.Count > 0)
                 {
-                    foreach (var info in itemPropertiesView.ItemProperties)
-                    {
-                        var descriptor = info.Descriptor as PropertyDescriptor;
-                        if (descriptor == null || !descriptor.IsBrowsable)
-                        {
-                            continue;
-                        }
-
-                    var cd = new ColumnDefinition
-                    {
-                        PropertyName = descriptor.Name,
-                        Header = this.GetLocalizedString(descriptor.GetDisplayName(), 
-                        	declaringType: descriptor.ComponentType, 
-                        	instanceType: itemType, 
-                        	LocalizableResourceKind.Name),
-                        HorizontalAlignment = this.DefaultHorizontalAlignment,
-                        Width = this.DefaultColumnWidth
-                    };
-
-                        yield return cd;
-                    }
+					var propertyDescriptors = itemPropertiesView.ItemProperties.Select(x => x.Descriptor as PropertyDescriptor).Where(x => x != null);
+					foreach (var cd in BuildColumnDefinitionsFromPropertyDescriptors(propertyDescriptors, itemType))
+					{
+						yield return cd;
+					}
 
                     yield break;
                 }
@@ -93,26 +79,10 @@ namespace PropertyTools.Wpf
 
                 if (properties.Count > 0)
                 {
-                    foreach (PropertyDescriptor descriptor in properties)
-                    {
-                        if (!descriptor.IsBrowsable)
-                        {
-                            continue;
-                        }
-
-                    var cd = new ColumnDefinition
-                    {
-                        PropertyName = descriptor.Name,
-                        Header = this.GetLocalizedString(descriptor.GetDisplayName(), 
-                        	declaringType: descriptor.ComponentType, 
-                        	instanceType: itemType, 
-                        	LocalizableResourceKind.Name),
-                        HorizontalAlignment = this.DefaultHorizontalAlignment,
-                        Width = this.DefaultColumnWidth
-                    };
-
-                        yield return cd;
-                    }
+					foreach (var cd in BuildColumnDefinitionsFromPropertyDescriptors(properties.Cast<PropertyDescriptor>(), itemType))
+					{
+						yield return cd;
+					}
 
                     yield break;
                 }
@@ -128,13 +98,41 @@ namespace PropertyTools.Wpf
                 };
         }
 
-        /// <summary>
-        /// Determines whether the specified type is a simple scalar type that should be displayed
-        /// as a single value rather than via its properties.
-        /// </summary>
-        /// <param name="type">The type to check.</param>
-        /// <returns><c>true</c> if the type is simple; otherwise <c>false</c>.</returns>
-        private static bool IsSimpleType(Type type)
+
+		private IEnumerable<ColumnDefinition> BuildColumnDefinitionsFromPropertyDescriptors(IEnumerable<PropertyDescriptor> descriptors, Type itemType)
+		{
+			foreach (var descriptor in descriptors
+					.OrderBy(x => x.GetFirstAttributeOrDefault<SortIndexAttribute>()?.SortIndex ?? 0))
+			{
+				if (!descriptor.IsBrowsable 
+					|| descriptor.GetFirstAttributeOrDefault<DataAnnotations.BrowsableAttribute>()?.Browsable == false)
+				{
+					continue;
+				}
+
+				var cd = new ColumnDefinition
+				{
+					PropertyName = descriptor.Name,
+					Header = this.GetLocalizedString(descriptor.GetDisplayName(),
+						declaringType: descriptor.ComponentType,
+						instanceType: itemType,
+						LocalizableResourceKind.Name),
+					HorizontalAlignment = this.DefaultHorizontalAlignment,
+					Width = this.DefaultColumnWidth
+				};
+
+				yield return cd;
+			}
+		}
+
+
+		/// <summary>
+		/// Determines whether the specified type is a simple scalar type that should be displayed
+		/// as a single value rather than via its properties.
+		/// </summary>
+		/// <param name="type">The type to check.</param>
+		/// <returns><c>true</c> if the type is simple; otherwise <c>false</c>.</returns>
+		private static bool IsSimpleType(Type type)
         {
             return type.IsPrimitive
                 || type == typeof(string)
