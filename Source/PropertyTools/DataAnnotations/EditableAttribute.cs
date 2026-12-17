@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies whether the property this attribute is bound to is editable.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class EditableAttribute : AbstractAttribute
+    public class EditableAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="ReadOnlyAttribute" /> class.

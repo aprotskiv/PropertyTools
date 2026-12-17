@@ -14,7 +14,7 @@ namespace PropertyTools.DataAnnotations
     /// <summary>
     /// Specifies the name of the properties that controls the IsChecked and Content of checkable items.
     /// </summary>
-    public class CheckableItemsAttribute : AbstractAttribute
+    public class CheckableItemsAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="CheckableItemsAttribute" /> class.

@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
 	/// Specifies the maximum width of the DataGrid Row headers in DIPs.
 	/// </summary>
 	[AttributeUsage(AttributeTargets.Property)]
-	public class DataGridRowHeaderWidthMaximumDIPAttribute : AbstractAttribute
+	public class DataGridRowHeaderWidthMaximumDIPAttribute : Attribute
 	{
 		public DataGridRowHeaderWidthMaximumDIPAttribute()
 		{

@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
 	/// Specifies that the property is copy to clipboard text.
 	/// </summary>
 	[AttributeUsage(AttributeTargets.Property)]
-	public class CopyToClipboardTextAttribute : AbstractAttribute
+	public class CopyToClipboardTextAttribute : Attribute
 	{
 	}
 }

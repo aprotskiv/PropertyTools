@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies the property header placement.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class HeaderPlacementAttribute : AbstractAttribute
+    public class HeaderPlacementAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="HeaderPlacementAttribute" /> class.

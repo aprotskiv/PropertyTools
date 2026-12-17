@@ -195,16 +195,17 @@ namespace PropertyTools.Wpf
         /// Determines whether the property is read-only.
         /// </summary>
         /// <param name="pd">The property descriptor.</param>
+        /// <param name="instanceType">The instance type.</param>
         /// <returns><c>true</c> if the property is read-only; otherwise, <c>false</c>.</returns>
-        public static bool IsReadOnly(this System.ComponentModel.PropertyDescriptor pd)
+        public static bool IsReadOnly(this System.ComponentModel.PropertyDescriptor pd, Type instanceType)
         {
 			if (pd.IsReadOnly)
 			{
 				return true;
 			}
 
-			var typeReadOnly1 = pd.ComponentType.GetCustomAttributes<ReadOnlyAttribute>().FirstOrDefault()?.IsReadOnly;
-			var typeReadOnly2 = pd.ComponentType.GetCustomAttributes<PropertyTools.DataAnnotations.ReadOnlyAttribute>().FirstOrDefault()?.IsReadOnly;
+            var typeReadOnly1 = (instanceType ?? pd.ComponentType).GetCustomAttributes<ReadOnlyAttribute>(inherit: false).FirstOrDefault()?.IsReadOnly;
+            var typeReadOnly2 = (instanceType ?? pd.ComponentType).GetCustomAttributes<PropertyTools.DataAnnotations.ReadOnlyAttribute>(inherit: false).FirstOrDefault()?.IsReadOnly;
 			var propertyReadOnly1 = pd.GetAttributeValue<ReadOnlyAttribute, bool?>(a => a.IsReadOnly);
 			var propertyReadOnly2 = pd.GetAttributeValue<PropertyTools.DataAnnotations.ReadOnlyAttribute, bool?>(a => a.IsReadOnly);
 

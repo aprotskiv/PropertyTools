@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies a base path property for relative path names.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class BasePathPropertyAttribute : AbstractAttribute
+    public class BasePathPropertyAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="BasePathPropertyAttribute" /> class.

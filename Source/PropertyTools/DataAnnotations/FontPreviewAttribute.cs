@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies the font size, weight and the name of a property that contains the font family.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class FontPreviewAttribute : AbstractAttribute
+    public class FontPreviewAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="FontPreviewAttribute" /> class.

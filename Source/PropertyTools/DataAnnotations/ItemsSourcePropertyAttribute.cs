@@ -14,7 +14,7 @@ namespace PropertyTools.DataAnnotations
     /// <summary>
     /// Specifies the name of a property that contains values for the attributed property.
     /// </summary>
-    public class ItemsSourcePropertyAttribute : AbstractAttribute
+    public class ItemsSourcePropertyAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="ItemsSourcePropertyAttribute" /> class.

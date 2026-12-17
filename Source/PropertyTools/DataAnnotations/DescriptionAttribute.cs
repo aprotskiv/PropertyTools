@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies a description for a property, event or class.
     /// </summary>
     [AttributeUsage(AttributeTargets.All)]
-    public class DescriptionAttribute : AbstractAttribute, IResourceStringAttribute
+    public class DescriptionAttribute : Attribute, IResourceStringAttribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="DescriptionAttribute"/> class.

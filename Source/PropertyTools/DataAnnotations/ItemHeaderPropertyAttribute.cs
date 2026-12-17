@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies the item header property.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class ItemHeaderPropertyAttribute : AbstractAttribute
+    public class ItemHeaderPropertyAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="ItemHeaderPropertyAttribute" /> class.

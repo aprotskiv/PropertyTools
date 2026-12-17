@@ -16,7 +16,7 @@ namespace PropertyTools.DataAnnotations
 	/// Specifies the text wrapping.
 	/// </summary>
 	[AttributeUsage(AttributeTargets.Property)]
-	public class TextWrappingAttribute : AbstractAttribute
+	public class TextWrappingAttribute : Attribute
 	{
 		public TextWrappingAttribute(TextWrapping textWrapping)
 		{

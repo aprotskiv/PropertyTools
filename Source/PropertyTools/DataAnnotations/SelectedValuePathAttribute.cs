@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies the path used to get the selected value of an item.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class SelectedValuePathAttribute : AbstractAttribute
+    public class SelectedValuePathAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="SelectedValuePathAttribute" /> class.

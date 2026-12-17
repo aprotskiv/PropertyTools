@@ -15,7 +15,7 @@ namespace PropertyTools.DataAnnotations
     /// Specifies properties for lists.
     /// </summary>
     [AttributeUsage(AttributeTargets.Property)]
-    public class ListAttribute : AbstractAttribute
+    public class ListAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="ListAttribute" /> class.

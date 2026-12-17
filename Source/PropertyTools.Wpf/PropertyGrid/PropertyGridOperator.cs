@@ -287,7 +287,7 @@ namespace PropertyTools.Wpf
         {
             var instanceType = instance.GetType();
 
-            foreach (PropertyDescriptor pd in this.GetBrowsableProperties(properties))
+            foreach (PropertyDescriptor pd in this.GetBrowsableProperties(properties, instance))
             {
                 if (options.ShowDeclaredOnly && pd.ComponentType != instanceType)
                 {
@@ -295,7 +295,7 @@ namespace PropertyTools.Wpf
                 }
 
                 // Read-only properties
-                if (!options.ShowReadOnlyProperties && pd.IsReadOnly())
+                if (!options.ShowReadOnlyProperties && pd.IsReadOnly(instanceType))
                 {
                     continue;
                 }
@@ -310,37 +310,31 @@ namespace PropertyTools.Wpf
             }
         }
 
-        /// <summary>
-        /// Gets the visible properties from the specified property descriptor collection.
-        /// </summary>
-        /// <param name="properties">The property descriptor collection.</param>
-        /// <returns>A sequence of property descriptors.</returns>
-        protected IEnumerable<PropertyDescriptor> GetBrowsableProperties(PropertyDescriptorCollection properties)
+		/// <summary>
+		/// Gets the visible properties from the specified property descriptor collection.
+		/// </summary>
+		/// <param name="properties">The property descriptor collection.</param>
+		/// <param name="instance">The object instance.</param>
+		/// <returns>A sequence of property descriptors.</returns>
+		protected IEnumerable<PropertyDescriptor> GetBrowsableProperties(PropertyDescriptorCollection properties, object instance)
         {
             bool justTrue = AreBrowsableAttributesJustTrue(properties);
 
             foreach (PropertyDescriptor pd in properties)
             {
-                var portableBrowsableAttribute = pd.GetFirstAttributeOrDefault<DataAnnotations.BrowsableAttribute>();
-                var systemBrowsableAttribute = pd.GetFirstAttributeOrDefault<System.ComponentModel.BrowsableAttribute>();
+                bool? browsableFlag = GetBrowsable(pd, pd.ComponentType, instance);
 
                 // If all BrowsableAttributes in the properties are set to true, the default will be changed to false, e.g. you need to opt-in.
                 if (justTrue)
                 {
-                    // Skip properties not marked with [Browsable()]
-                    if (portableBrowsableAttribute == null && systemBrowsableAttribute == null)
+					// Skip properties not marked with [Browsable()]
+                    if (browsableFlag == null)
                     {
                         continue;
                     }
 
                     // Skip properties not marked with [Browsable(true)]
-                    if (portableBrowsableAttribute != null && !portableBrowsableAttribute.Browsable)
-                    {
-                        continue;
-                    }
-
-                    // Skip properties not marked with [Browsable(true)]
-                    if (systemBrowsableAttribute != null && !systemBrowsableAttribute.Browsable)
+                    if (browsableFlag != true)
                     {
                         continue;
                     }
@@ -348,14 +342,8 @@ namespace PropertyTools.Wpf
                 // if any BrowsableAttribute in the properties are set to false, the default is true, e.g. you need to opt-out.
                 else
                 {
-                    // Skip properties marked with [PropertyTools.DataAnnotations.Browsable(false)]
-                    if (portableBrowsableAttribute != null && !portableBrowsableAttribute.Browsable)
-                    {
-                        continue;
-                    }
-
-                    // Skip properties marked with [System.ComponentModel.Browsable(false)]
-                    if (!pd.IsBrowsable)
+                    // Skip properties marked with [System.ComponentModel.Browsable(false)] or [PropertyTools.DataAnnotations.Browsable(false)]
+                    if (browsableFlag == false)
                     {
                         continue;
                     }
@@ -409,6 +397,31 @@ namespace PropertyTools.Wpf
         protected virtual string GetCategory(PropertyDescriptor pd, Type declaringType)
         {
             return pd.GetCategory();
+        }
+
+        /// <summary>
+        /// Gets the browsable attribute value for the specified property.
+        /// </summary>
+        /// <param name="pd">The property descriptor.</param>
+        /// <param name="declaringType">The declaring type.</param>
+        /// <param name="instance">The instance.</param>
+        /// <returns>
+        /// The Browsable attribute value. NULL means not BrowsableAttribute are applied to the property.
+        /// </returns>
+        protected virtual bool? GetBrowsable(PropertyDescriptor pd, Type declaringType, object instance)
+        {
+            var systemBrowsableFlag = pd.GetAttributeValue<System.ComponentModel.BrowsableAttribute, bool?>(x => x.Browsable);
+            var portableBrowsableFlag = pd.GetAttributeValue<DataAnnotations.BrowsableAttribute, bool?>(x => x.Browsable);
+
+            if (systemBrowsableFlag == true && portableBrowsableFlag == false
+                ||
+                systemBrowsableFlag == false && portableBrowsableFlag == true
+                )
+            {
+                throw new InvalidOperationException($"Two [Browsable()] attributes have been defined for property '{pd.Name}' in type '{instance?.GetType().FullName}'.");
+            }
+
+            return systemBrowsableFlag ?? portableBrowsableFlag;
         }
 
         /// <summary>
@@ -582,7 +595,7 @@ namespace PropertyTools.Wpf
                 ca2?.ResourceClasses
             );
 
-            pi.IsReadOnly = pi.Descriptor.IsReadOnly();
+            pi.IsReadOnly = pi.Descriptor.IsReadOnly(instance.GetType());
 
             // Find descriptors by convention
             pi.IsEnabledDescriptor = pi.GetDescriptor(string.Format(this.EnabledPattern, pi.PropertyName));

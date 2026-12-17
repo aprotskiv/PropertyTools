@@ -14,7 +14,7 @@ namespace PropertyTools.DataAnnotations
     /// <summary>
     /// Specifies the input direction for the decorated property.
     /// </summary>
-    public class InputDirectionAttribute : AbstractAttribute
+    public class InputDirectionAttribute : Attribute
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="InputDirectionAttribute" /> class.
