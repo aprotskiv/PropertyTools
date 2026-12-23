@@ -106,7 +106,8 @@ namespace PropertyTools.Wpf
             nameof(CategoryControlTemplate),
             typeof(ControlTemplate),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null));
+            new UIPropertyMetadata(null)
+        );
 
         /// <summary>
         /// Identifies the <see cref="CategoryControlType"/> dependency property.
@@ -115,7 +116,8 @@ namespace PropertyTools.Wpf
             nameof(CategoryControlType),
             typeof(CategoryControlType),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(CategoryControlType.GroupBox, AppearanceChanged));
+            new UIPropertyMetadata(CategoryControlType.GroupBox, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="CategoryHeaderTemplate"/> dependency property.
@@ -123,7 +125,8 @@ namespace PropertyTools.Wpf
         public static readonly DependencyProperty CategoryHeaderTemplateProperty = DependencyProperty.Register(
             nameof(CategoryHeaderTemplate),
             typeof(DataTemplate),
-            typeof(PropertyGrid));
+            typeof(PropertyGrid)
+        );
 
         /// <summary>
         /// Identifies the <see cref="DescriptionIconAlignment"/> dependency property.
@@ -132,13 +135,17 @@ namespace PropertyTools.Wpf
             nameof(DescriptionIconAlignment),
             typeof(HorizontalAlignment),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(HorizontalAlignment.Right, AppearanceChanged));
+            new UIPropertyMetadata(HorizontalAlignment.Right, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="DescriptionIcon"/> dependency property.
         /// </summary>
         public static readonly DependencyProperty DescriptionIconProperty = DependencyProperty.Register(
-            nameof(DescriptionIcon), typeof(ImageSource), typeof(PropertyGrid));
+            nameof(DescriptionIcon),
+            typeof(ImageSource), 
+            typeof(PropertyGrid)
+        );
 
         /// <summary>
         /// Identifies the <see cref="EnableLabelWidthResizing"/> dependency property.
@@ -147,7 +154,8 @@ namespace PropertyTools.Wpf
             nameof(EnableLabelWidthResizing),
             typeof(bool),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(true, AppearanceChanged));
+            new UIPropertyMetadata(true, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="RadioButtonsLimit"/> dependency property.
@@ -156,7 +164,8 @@ namespace PropertyTools.Wpf
             nameof(RadioButtonsLimit),
             typeof(int),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(4, AppearanceChanged));
+            new UIPropertyMetadata(4, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="Indentation"/> dependency property.
@@ -165,7 +174,8 @@ namespace PropertyTools.Wpf
             nameof(Indentation),
             typeof(double),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(16d));
+            new UIPropertyMetadata(16d)
+        );
 
         /// <summary>
         /// Identifies the <see cref="LabelWidthSharing"/> dependency property.
@@ -174,7 +184,8 @@ namespace PropertyTools.Wpf
             nameof(LabelWidthSharing),
             typeof(LabelWidthSharing),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(LabelWidthSharing.SharedInTab, AppearanceChanged));
+            new UIPropertyMetadata(LabelWidthSharing.SharedInTab, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="MaximumLabelWidth"/> dependency property.
@@ -183,7 +194,8 @@ namespace PropertyTools.Wpf
             nameof(MaximumLabelWidth),
             typeof(double),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(double.MaxValue));
+            new UIPropertyMetadata(double.MaxValue)
+        );
 
         /// <summary>
         /// Identifies the <see cref="MinimumLabelWidth"/> dependency property.
@@ -192,7 +204,8 @@ namespace PropertyTools.Wpf
             nameof(MinimumLabelWidth),
             typeof(double),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(70.0));
+            new UIPropertyMetadata(70.0)
+        );
 
         /// <summary>
         /// Identifies the <see cref="MoveFocusOnEnter"/> dependency property.
@@ -201,7 +214,8 @@ namespace PropertyTools.Wpf
             nameof(MoveFocusOnEnter),
             typeof(bool),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(false));
+            new UIPropertyMetadata(false)
+        );
 
         /// <summary> 
         /// Identifies the <see cref="ToolTipDuration"/> dependency property. 
@@ -210,7 +224,8 @@ namespace PropertyTools.Wpf
             nameof(ToolTipDuration),
             typeof(int),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(5000));
+            new UIPropertyMetadata(5000)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ControlFactory"/> dependency property.
@@ -219,7 +234,8 @@ namespace PropertyTools.Wpf
             nameof(ControlFactory),
             typeof(IPropertyGridControlFactory),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(new PropertyGridControlFactory()));
+            new UIPropertyMetadata(new PropertyGridControlFactory())
+        );
 
         /// <summary>
         /// Identifies the <see cref="LocalizableOperator"/> dependency property.
@@ -228,16 +244,18 @@ namespace PropertyTools.Wpf
             nameof(LocalizableOperator),
             typeof(ILocalizableOperator),
             typeof(PropertyGrid),
-            new PropertyMetadata(null, (d, e) => 
-                {
-                    var newLocalizableOperator = (ILocalizableOperator)e.NewValue;
-                    var operatorValue = (IPropertyGridOperator)d.GetValue(OperatorProperty);
-                    if (operatorValue != null)
-                    {
-                        operatorValue.UseLocalizableOperator(newLocalizableOperator);
-                    }
-                })
-            );
+            new PropertyMetadata(null, LocalizableOperatorChanged)
+		);
+
+		private static void LocalizableOperatorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+		{
+            var newLocalizableOperator = (ILocalizableOperator)e.NewValue;
+			var operatorValue = (IPropertyGridOperator)d.GetValue(OperatorProperty);
+			if (operatorValue != null)
+			{
+				operatorValue.UseLocalizableOperator(newLocalizableOperator);
+			}
+		}
 
         /// <summary>
         /// Identifies the <see cref="PropertyItem"/> dependency property.
@@ -246,25 +264,28 @@ namespace PropertyTools.Wpf
             nameof(Operator),
             typeof(IPropertyGridOperator),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(new PropertyGridOperator(), (d,e) => 
-                {
-                    var operatorValue = (IPropertyGridOperator)e.NewValue;
-                    var newLocalizableOperator = (ILocalizableOperator)d.GetValue(LocalizableOperatorProperty);
-                    if (operatorValue != null)
-                    {
-                        operatorValue.UseLocalizableOperator(newLocalizableOperator);
-                    }
-                })
-            );
+            new UIPropertyMetadata(new PropertyGridOperator(), OperatorChanged)
+        );
 
-        /// <summary>
-        /// Identifies the <see cref="RequiredAttribute"/> dependency property.
-        /// </summary>
-        public static readonly DependencyProperty RequiredAttributeProperty = DependencyProperty.Register(
+		private static void OperatorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+		{
+			var operatorValue = (IPropertyGridOperator)e.NewValue;
+			var newLocalizableOperator = (ILocalizableOperator)d.GetValue(LocalizableOperatorProperty);
+			if (operatorValue != null)
+			{
+				operatorValue.UseLocalizableOperator(newLocalizableOperator);
+			}
+		}
+
+		/// <summary>
+		/// Identifies the <see cref="RequiredAttribute"/> dependency property.
+		/// </summary>
+		public static readonly DependencyProperty RequiredAttributeProperty = DependencyProperty.Register(
             nameof(RequiredAttribute),
             typeof(Type),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null, AppearanceChanged));
+            new UIPropertyMetadata(null, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="SelectedObject"/> dependency property.
@@ -273,43 +294,68 @@ namespace PropertyTools.Wpf
             nameof(SelectedObject),
             typeof(object),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null, (s, e) => ((PropertyGrid)s).OnSelectedObjectChanged(e)));
+            new UIPropertyMetadata(null, SelectedObjectChanged)
+        );
 
-        /// <summary>
-        /// Identifies the <see cref="SelectedObjects"/> dependency property.
-        /// </summary>
-        public static readonly DependencyProperty SelectedObjectsProperty = DependencyProperty.Register(
+		private static void SelectedObjectChanged(DependencyObject s, DependencyPropertyChangedEventArgs e)
+		{
+			((PropertyGrid)s).OnSelectedObjectChanged(e);
+		}
+
+		/// <summary>
+		/// Identifies the <see cref="SelectedObjects"/> dependency property.
+		/// </summary>
+		public static readonly DependencyProperty SelectedObjectsProperty = DependencyProperty.Register(
             nameof(SelectedObjects),
             typeof(IEnumerable),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null, (s, e) => ((PropertyGrid)s).SelectedObjectsChanged(e)));
+            new UIPropertyMetadata(null, SelectedObjectsChanged)
+         );
 
-        /// <summary>
-        /// Identifies the <see cref="SelectedTabIndex"/> dependency property.
-        /// </summary>
-        public static readonly DependencyProperty SelectedTabIndexProperty = DependencyProperty.Register(
+		private static void SelectedObjectsChanged(DependencyObject s, DependencyPropertyChangedEventArgs e)
+		{
+			((PropertyGrid)s).SelectedObjectsChanged(e);
+		}
+
+		/// <summary>
+		/// Identifies the <see cref="SelectedTabIndex"/> dependency property.
+		/// </summary>
+		public static readonly DependencyProperty SelectedTabIndexProperty = DependencyProperty.Register(
             nameof(SelectedTabIndex),
             typeof(int),
             typeof(PropertyGrid),
-            new FrameworkPropertyMetadata(0, (s, e) => ((PropertyGrid)s).SelectedTabIndexChanged(e)));
+            new FrameworkPropertyMetadata(0, SelectedTabIndexChanged)
+        );
 
-        /// <summary>
-        /// The selected tab id property.
-        /// </summary>
-        public static readonly DependencyProperty SelectedTabIdProperty = DependencyProperty.Register(
+		private static void SelectedTabIndexChanged(DependencyObject s, DependencyPropertyChangedEventArgs e)
+		{
+			((PropertyGrid)s).SelectedTabIndexChanged(e);
+		}
+
+		/// <summary>
+		/// The selected tab id property.
+		/// </summary>
+		public static readonly DependencyProperty SelectedTabIdProperty = DependencyProperty.Register(
             nameof(SelectedTabId),
             typeof(string),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null, (s, e) => ((PropertyGrid)s).SelectedTabChanged(e)));
+            new UIPropertyMetadata(null, SelectedTabIdChanged)
+        );
 
-        /// <summary>
-        /// Identifies the <see cref="CheckBoxLayout"/> dependency property.
-        /// </summary>
-        public static readonly DependencyProperty CheckBoxLayoutProperty = DependencyProperty.Register(
+		private static void SelectedTabIdChanged(DependencyObject s, DependencyPropertyChangedEventArgs e)
+		{
+			((PropertyGrid)s).SelectedTabChanged(e);
+		}
+
+		/// <summary>
+		/// Identifies the <see cref="CheckBoxLayout"/> dependency property.
+		/// </summary>
+		public static readonly DependencyProperty CheckBoxLayoutProperty = DependencyProperty.Register(
             nameof(CheckBoxLayout),
             typeof(CheckBoxLayout),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(CheckBoxLayout.Header, AppearanceChanged));
+            new UIPropertyMetadata(CheckBoxLayout.Header, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ShowDeclaredOnly"/> dependency property.
@@ -318,7 +364,8 @@ namespace PropertyTools.Wpf
             nameof(ShowDeclaredOnly),
             typeof(bool),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(false, AppearanceChanged));
+            new UIPropertyMetadata(false, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ShowDescriptionIcons"/> dependency property.
@@ -327,7 +374,8 @@ namespace PropertyTools.Wpf
             nameof(ShowDescriptionIcons),
             typeof(bool),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(true, AppearanceChanged));
+            new UIPropertyMetadata(true, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ShowReadOnlyProperties"/> dependency property.
@@ -336,7 +384,8 @@ namespace PropertyTools.Wpf
             nameof(ShowReadOnlyProperties),
             typeof(bool),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(true, AppearanceChanged));
+            new UIPropertyMetadata(true, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ReadOnlyControlStyle"/> dependency property.
@@ -353,7 +402,8 @@ namespace PropertyTools.Wpf
         public static readonly DependencyProperty TabHeaderTemplateProperty = DependencyProperty.Register(
             nameof(TabHeaderTemplate),
             typeof(DataTemplate),
-            typeof(PropertyGrid));
+            typeof(PropertyGrid)
+        );
 
         /// <summary>
         /// Identifies the <see cref="TabPageHeaderTemplate"/> dependency property.
@@ -362,7 +412,8 @@ namespace PropertyTools.Wpf
             nameof(TabPageHeaderTemplate),
             typeof(DataTemplate),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null));
+            new UIPropertyMetadata(null)
+        );
 
         /// <summary>
         /// Identifies the <see cref="TabStripPlacement"/> dependency property.
@@ -371,7 +422,8 @@ namespace PropertyTools.Wpf
             nameof(TabStripPlacement),
             typeof(Dock),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(Dock.Top));
+            new UIPropertyMetadata(Dock.Top)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ToolTipTemplate"/> dependency property.
@@ -380,7 +432,8 @@ namespace PropertyTools.Wpf
             nameof(ToolTipTemplate),
             typeof(DataTemplate),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null));
+            new UIPropertyMetadata(null)
+        );
 
         /// <summary>
         /// Identifies the <see cref="TabVisibility"/> dependency property.
@@ -389,7 +442,8 @@ namespace PropertyTools.Wpf
             nameof(TabVisibility),
             typeof(TabVisibility),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(TabVisibility.Visible, AppearanceChanged));
+            new UIPropertyMetadata(TabVisibility.Visible, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ValidationErrorStyle"/> dependency property.
@@ -398,7 +452,8 @@ namespace PropertyTools.Wpf
             nameof(ValidationErrorStyle),
             typeof(Style),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null));
+            new UIPropertyMetadata(null)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ValidationErrorTemplate"/> dependency property.
@@ -407,7 +462,8 @@ namespace PropertyTools.Wpf
             nameof(ValidationErrorTemplate),
             typeof(DataTemplate),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null));
+            new UIPropertyMetadata(null)
+        );
 
         /// <summary>
         /// Identifies the <see cref="ValidationTemplate"/> dependency property.
@@ -416,7 +472,8 @@ namespace PropertyTools.Wpf
             nameof(ValidationTemplate),
             typeof(ControlTemplate),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null));
+            new UIPropertyMetadata(null)
+        );
 
         /// <summary>
         /// Identifies the <see cref="VerticalPropertySpacing"/> dependency property.
@@ -425,7 +482,8 @@ namespace PropertyTools.Wpf
             nameof(VerticalPropertySpacing),
             typeof(int),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(2, AppearanceChanged));
+            new UIPropertyMetadata(2, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="PropertyPanelStyle"/> dependency property.
@@ -434,7 +492,8 @@ namespace PropertyTools.Wpf
             nameof(PropertyPanelStyle),
             typeof(Style),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null, AppearanceChanged));
+            new UIPropertyMetadata(null, AppearanceChanged)
+        );
 
         /// <summary>
         /// Identifies the <see cref="LabelPanelStyle"/> dependency property.
@@ -443,7 +502,8 @@ namespace PropertyTools.Wpf
             nameof(LabelPanelStyle),
             typeof(Style),
             typeof(PropertyGrid),
-            new UIPropertyMetadata(null, AppearanceChanged));
+            new UIPropertyMetadata(null, AppearanceChanged)
+        );
 
         /// <summary>
         /// The panel part name.

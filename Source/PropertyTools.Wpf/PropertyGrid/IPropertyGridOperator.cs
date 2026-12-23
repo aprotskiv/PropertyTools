@@ -44,7 +44,7 @@ namespace PropertyTools.Wpf
     /// <seealso cref="PropertyGridOperator"/>
     /// <seealso cref="IPropertyGridControlFactory"/>
     public interface IPropertyGridOperator : ILocalizableOperator, ICustomLocalizableOperator,
-		IEnumValuesFilterOperator
+		ICustomPropertyDescriptorOperator
 	{
         /// <summary>
         /// Creates the model.

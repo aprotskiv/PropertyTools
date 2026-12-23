@@ -12,7 +12,9 @@ namespace PropertyTools.Wpf
     using PropertyTools.DataAnnotations;
     using PropertyTools.Wpf.Common;
     using System.Collections;
-    using System.Globalization;
+	using System.Collections.Generic;
+	using System.ComponentModel.DataAnnotations;
+	using System.Globalization;
     using System.Windows.Data;
     using System.Windows.Media;
 
@@ -54,11 +56,16 @@ namespace PropertyTools.Wpf
         /// <value>The format string.</value>
         public string FormatString { get; set; }
 
-        /// <summary>
-        /// Gets or sets the header.
-        /// </summary>
-        /// <value>The header.</value>
-        public object Header { get; set; }
+		/// <summary>
+		/// Gets or set the data types.
+		/// </summary>
+		public List<DataType> DataTypes { get; set; }
+
+		/// <summary>
+		/// Gets or sets the header.
+		/// </summary>
+		/// <value>The header.</value>
+		public object Header { get; set; }
 
         /// <summary>
         /// Gets or sets the tooltip.

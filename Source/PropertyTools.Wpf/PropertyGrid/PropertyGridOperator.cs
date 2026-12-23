@@ -37,8 +37,9 @@ namespace PropertyTools.Wpf
             this.EnabledPattern = "Is{0}Enabled";
             this.VisiblePattern = "Is{0}Visible";
             this.OptionalPattern = "Use{0}";
-            this.ModifyCamelCaseDisplayNames = true;
             this.InheritCategories = true;
+
+            customPropertyDescriptorOperator = new DefaultPropertyDescriptorOperator();
         }
 
         /// <summary>
@@ -63,12 +64,6 @@ namespace PropertyTools.Wpf
         /// Gets or sets a value indicating whether each property should inherit the category attribute from the property declared before.
         /// </summary>
         public bool InheritCategories { get; set; }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to add spaces at the camel bumps of the display names.
-        /// </summary>
-        /// <value><c>true</c> if display names should be modified; otherwise, <c>false</c> .</value>
-        public bool ModifyCamelCaseDisplayNames { get; set; }
 
         /// <summary>
         /// Gets or sets the optional pattern.
@@ -214,6 +209,17 @@ namespace PropertyTools.Wpf
         }
 
         /// <summary>
+        /// Gets the property descriptor collection for the specified object type.
+        /// </summary>
+        /// <param name="instanceType">The instance type.</param>
+        /// <returns>The property collection</returns>
+        protected virtual PropertyDescriptorCollection GetPropertyCollection(Type instanceType)
+        {
+            var properties = TypeDescriptor.GetProperties(instanceType);
+            return properties;
+        }
+
+        /// <summary>
         /// Gets the property descriptor collection for the specified object.
         /// </summary>
         /// <param name="instance">The object instance.</param>
@@ -287,7 +293,7 @@ namespace PropertyTools.Wpf
         {
             var instanceType = instance.GetType();
 
-            foreach (PropertyDescriptor pd in this.GetBrowsableProperties(properties, instance))
+            foreach (PropertyDescriptor pd in this.customPropertyDescriptorOperator.GetBrowsableProperties(properties, instance))
             {
                 if (options.ShowDeclaredOnly && pd.ComponentType != instanceType)
                 {
@@ -310,69 +316,6 @@ namespace PropertyTools.Wpf
             }
         }
 
-		/// <summary>
-		/// Gets the visible properties from the specified property descriptor collection.
-		/// </summary>
-		/// <param name="properties">The property descriptor collection.</param>
-		/// <param name="instance">The object instance.</param>
-		/// <returns>A sequence of property descriptors.</returns>
-		protected IEnumerable<PropertyDescriptor> GetBrowsableProperties(PropertyDescriptorCollection properties, object instance)
-        {
-            bool justTrue = AreBrowsableAttributesJustTrue(properties);
-
-            foreach (PropertyDescriptor pd in properties)
-            {
-                bool? browsableFlag = GetBrowsable(pd, pd.ComponentType, instance);
-
-                // If all BrowsableAttributes in the properties are set to true, the default will be changed to false, e.g. you need to opt-in.
-                if (justTrue)
-                {
-					// Skip properties not marked with [Browsable()]
-                    if (browsableFlag == null)
-                    {
-                        continue;
-                    }
-
-                    // Skip properties not marked with [Browsable(true)]
-                    if (browsableFlag != true)
-                    {
-                        continue;
-                    }
-                }
-                // if any BrowsableAttribute in the properties are set to false, the default is true, e.g. you need to opt-out.
-                else
-                {
-                    // Skip properties marked with [System.ComponentModel.Browsable(false)] or [PropertyTools.DataAnnotations.Browsable(false)]
-                    if (browsableFlag == false)
-                    {
-                        continue;
-                    }
-                }
-
-                yield return pd;
-            }
-        }
-
-        /// <summary>
-        /// Iterates over <see cref="PropertyDescriptorCollection"/> and determines whether the value of <see cref="System.ComponentModel.BrowsableAttribute"/>
-        /// or <see cref="DataAnnotations.BrowsableAttribute"/>, for those <see cref="PropertyDescriptor"/>s with such Attributes, is exclusively <see cref="true"/>
-        /// </summary>
-        /// <param name="propertyDescriptors">The collection of property descriptors.</param>
-        /// <returns>
-        /// A boolean
-        /// </returns>
-        protected bool AreBrowsableAttributesJustTrue(PropertyDescriptorCollection propertyDescriptors)
-        {
-            var attributes = propertyDescriptors.OfType<PropertyDescriptor>()
-              .Select(pd => Tuple.Create(pd.GetFirstAttributeOrDefault<DataAnnotations.BrowsableAttribute>(), pd.GetFirstAttributeOrDefault<System.ComponentModel.BrowsableAttribute>()))
-              .ToArray();
-
-            bool isAnyFalse = attributes.Any(a => (a.Item1 != null && a.Item1.Browsable == false) || (a.Item2 != null && a.Item2.Browsable == false));
-            bool isAnyTrue = attributes.Any(a => (a.Item1 != null && a.Item1.Browsable) || (a.Item2 != null && a.Item2.Browsable));
-
-            return isAnyTrue && !isAnyFalse;
-        }
-
         /// <summary>
         /// Creates the property item instance.
         /// </summary>
@@ -384,118 +327,6 @@ namespace PropertyTools.Wpf
         protected virtual PropertyItem CreateCore(PropertyDescriptor pd, PropertyDescriptorCollection propertyDescriptors)
         {
             return new PropertyItem(pd, propertyDescriptors);
-        }
-
-        /// <summary>
-        /// Gets the category for the specified property.
-        /// </summary>
-        /// <param name="pd">The property descriptor.</param>
-        /// <param name="declaringType">The declaring type.</param>
-        /// <returns>
-        /// A category string.
-        /// </returns>
-        protected virtual string GetCategory(PropertyDescriptor pd, Type declaringType)
-        {
-            return pd.GetCategory();
-        }
-
-        /// <summary>
-        /// Gets the browsable attribute value for the specified property.
-        /// </summary>
-        /// <param name="pd">The property descriptor.</param>
-        /// <param name="declaringType">The declaring type.</param>
-        /// <param name="instance">The instance.</param>
-        /// <returns>
-        /// The Browsable attribute value. NULL means not BrowsableAttribute are applied to the property.
-        /// </returns>
-        protected virtual bool? GetBrowsable(PropertyDescriptor pd, Type declaringType, object instance)
-        {
-            var systemBrowsableFlag = pd.GetAttributeValue<System.ComponentModel.BrowsableAttribute, bool?>(x => x.Browsable);
-            var portableBrowsableFlag = pd.GetAttributeValue<DataAnnotations.BrowsableAttribute, bool?>(x => x.Browsable);
-
-            if (systemBrowsableFlag == true && portableBrowsableFlag == false
-                ||
-                systemBrowsableFlag == false && portableBrowsableFlag == true
-                )
-            {
-                throw new InvalidOperationException($"Two [Browsable()] attributes have been defined for property '{pd.Name}' in type '{instance?.GetType().FullName}'.");
-            }
-
-            return systemBrowsableFlag ?? portableBrowsableFlag;
-        }
-
-        /// <summary>
-        /// Gets the description for the specified property.
-        /// </summary>
-        /// <param name="pd">The property descriptor.</param>
-        /// <param name="declaringType">The declaring type.</param>
-        /// <param name="instance">The instance.</param>
-        /// <returns>
-        /// A description string.
-        /// </returns>
-        protected virtual string GetDescription(PropertyDescriptor pd, Type declaringType, object instance)
-        {
-            return pd.GetDescription();
-        }
-
-		/// <summary>
-		/// Determines whether the description property already contains localized string or not.
-		/// </summary>
-		/// <param name="pd">The property descriptor.</param>
-		/// <param name="declaringType">The declaring type.</param>
-		/// <param name="instance">The instance.</param>
-		protected virtual bool IsDescriptionLocalizedAlready(PropertyDescriptor pd, Type declaringType, object instance)
-		{
-			return pd.IsDescriptionLocalizedAlready();
-		}
-
-		/// <summary>
-		/// Gets the display name for the specified property.
-		/// </summary>
-		/// <param name="pd">The property descriptor.</param>
-		/// <param name="declaringType">The declaring type.</param>
-		/// <param name="instance">The instance.</param>
-		/// <returns>
-		/// A display name string.
-		/// </returns>
-		protected virtual string GetDisplayName(PropertyDescriptor pd, Type declaringType, object instance)
-        {
-            var displayName = pd.GetDisplayName();
-
-            if (!HasLocalizableOperator() && ModifyCamelCaseDisplayNames && displayName == pd.Name)
-            {
-                displayName = StringUtilities.FromCamelCase(displayName);
-            }
-
-            return displayName;
-        }
-
-        /// <summary>
-        /// Gets the TabSortIndex for the specified property.
-        /// </summary>
-        /// <param name="pd">The property descriptor.</param>
-        /// <param name="declaringType">The declaring type.</param>
-        /// <param name="instance">The instance.</param>
-        /// <returns>
-        /// A TabSortIndex.
-        /// </returns>
-        protected virtual uint? GetTabSortIndex(PropertyDescriptor pd, Type declaringType, object instance)
-        {
-            return pd.GetAttributeValue<DataAnnotations.CategoryAttribute, uint?>((x) => x.TabSortIndex);
-        }
-
-        /// <summary>
-        /// Gets the GroupSortIndex for the specified property.
-        /// </summary>
-        /// <param name="pd">The property descriptor.</param>
-        /// <param name="declaringType">The declaring type.</param>
-        /// <param name="instance">The instance.</param>
-        /// <returns>
-        /// A GroupSortIndex.
-        /// </returns>
-        protected virtual uint? GetGroupSortIndex(PropertyDescriptor pd, Type declaringType, object instance)
-        {
-            return pd.GetAttributeValue<DataAnnotations.CategoryAttribute, uint?>((x) => x.GroupSortIndex);
         }
 
         /// <summary>
@@ -511,10 +342,18 @@ namespace PropertyTools.Wpf
 
             // find the declaring type
             var declaringType = pi.Descriptor.ComponentType;
-            var propertyInfo = instance.GetType().GetProperty(pi.Descriptor.Name, pi.Descriptor.PropertyType);
+            var propertyInfo = instance.GetType().GetProperty(pi.Descriptor.Name, pi.Descriptor.PropertyType); // original 'Descriptor.PropertyType'
             if (propertyInfo != null)
             {
                 declaringType = propertyInfo.DeclaringType;
+            }
+
+            // override 'Descriptor.PropertyType' with runtime Type
+            pi.DescriptorPropertyType = customPropertyDescriptorOperator.GetDescriptorPropertyType(pi.Descriptor, declaringType, instance);
+
+            if (pi.PropertyType.IsEnumOrNullableEnum())
+            {
+                pi.EnumMetadata = new EnumPropertyMetadata();
             }
 
             if (declaringType != this.CurrentDeclaringType)
@@ -529,22 +368,14 @@ namespace PropertyTools.Wpf
                 this.CurrentCategory = null;
             }
 
-            var ca = pi.GetAttribute<System.ComponentModel.CategoryAttribute>();
-            if (ca != null)
+            var caCategory = customPropertyDescriptorOperator.GetCategory(pi.Descriptor, declaringType, instance);
+            if (caCategory != null)
             {
-                this.CurrentCategory = ca.Category;
+                this.CurrentCategory = caCategory;
                 this.CurrentCategoryDeclaringType = declaringType;
             }
 
-            var ca2 = pi.GetAttribute<DataAnnotations.CategoryAttribute>();
-            if (ca2 != null)
-            {
-                this.CurrentCategory = ca2.Category;
-                this.CurrentCategoryDeclaringType = declaringType;
-            }
-
-            var category = this.CurrentCategory ?? (this.DefaultCategoryName ?? this.GetCategory(pi.Descriptor, declaringType));
-
+            var category = this.CurrentCategory ?? this.DefaultCategoryName;
             if (category != null)
             {
                 var items = category.Split('|');
@@ -560,42 +391,42 @@ namespace PropertyTools.Wpf
                 }
             }
 
-			var da = pi.Descriptor.GetFirstAttributeOrDefault<DataAnnotations.DescriptionAttribute>();
-
-			var displayName = this.GetDisplayName(pi.Descriptor, declaringType, instance);
-            var description = this.GetDescription(pi.Descriptor, declaringType, instance);
+            var displayName = customPropertyDescriptorOperator.GetDisplayName(pi.Descriptor, declaringType, instance,
+                    hasLocalizableOperator: HasLocalizableOperator()
+                );
+            var description = customPropertyDescriptorOperator.GetDescription(pi.Descriptor, declaringType, instance);
 
             pi.CategoryIdentifier = categoryName;
 
             // set tab/group sort index
-            pi.TabSortIndex = this.GetTabSortIndex(pi.Descriptor, declaringType, instance);
-            pi.GroupSortIndex = this.GetGroupSortIndex(pi.Descriptor, declaringType, instance);
+            pi.TabSortIndex = customPropertyDescriptorOperator.GetTabSortIndex(pi.Descriptor, declaringType, instance);
+            pi.GroupSortIndex = customPropertyDescriptorOperator.GetGroupSortIndex(pi.Descriptor, declaringType, instance);
 
             // Localize the strings
             pi.DisplayName = this.GetLocalizedString(displayName, declaringType, instance.GetType(), LocalizableResourceKind.Name,
-                pi.Descriptor.GetFirstAttributeOrDefault<DataAnnotations.DisplayNameAttribute>()?.ResourceClasses
+                customPropertyDescriptorOperator.GetDisplayName_ResourceClasses(pi.Descriptor, declaringType, instance)
             );
 
-			if (IsDescriptionLocalizedAlready(pi.Descriptor, declaringType, instance))
+            if (customPropertyDescriptorOperator.IsDescriptionLocalizedAlready(pi.Descriptor, declaringType, instance))
 			{
 				pi.Description = description;
 			}
 			else
 			{ 
 				pi.Description = this.GetLocalizedDescription(description, declaringType, instance.GetType(),
-					da?.ResourceClasses
+                    customPropertyDescriptorOperator.GetDescription_ResourceClasses(pi.Descriptor, declaringType, instance)
 				);
 			}
             
             pi.Category = this.GetLocalizedString(categoryName, this.CurrentCategoryDeclaringType, instance.GetType(), LocalizableResourceKind.Category,
-                ca2?.ResourceClasses
+                customPropertyDescriptorOperator.GetCategory_ResourceClasses(pi.Descriptor, declaringType, instance)
             );
             
             pi.Tab = this.GetLocalizedString(tabName, this.CurrentCategoryDeclaringType, instance.GetType(), LocalizableResourceKind.Tab,
-                ca2?.ResourceClasses
+                customPropertyDescriptorOperator.GetCategory_ResourceClasses(pi.Descriptor, declaringType, instance)
             );
 
-            pi.IsReadOnly = pi.Descriptor.IsReadOnly(instance.GetType());
+            pi.IsReadOnly = customPropertyDescriptorOperator.IsReadOnly(pi.Descriptor, declaringType, instance);
 
             // Find descriptors by convention
             pi.IsEnabledDescriptor = pi.GetDescriptor(string.Format(this.EnabledPattern, pi.PropertyName));
@@ -608,6 +439,8 @@ namespace PropertyTools.Wpf
 
             pi.OptionalDescriptor = pi.GetDescriptor(string.Format(this.OptionalPattern, pi.PropertyName));
 
+            SetDynamicProperties(pi, instance, declaringType);
+
             foreach (Attribute attribute in pi.Descriptor.Attributes)
             {
                 this.SetAttribute(attribute, pi, instance);
@@ -615,20 +448,20 @@ namespace PropertyTools.Wpf
 
             pi.IsOptional = pi.IsOptional || pi.OptionalDescriptor != null;
 
-            if (pi.Descriptor.PropertyType == typeof(TimeSpan) && pi.Converter == null)
+            if (pi.PropertyType == typeof(TimeSpan) && pi.Converter == null)
             {
                 pi.Converter = new TimeSpanToStringConverter();
                 pi.ConverterParameter = pi.FormatString;
             }
 
-            if (pi.Descriptor.PropertyType == typeof(TimeSpan) && pi.Converter == null)
+            if (pi.PropertyType == typeof(TimeSpan) && pi.Converter == null)
             {
                 pi.Converter = new TimeSpanToStringConverter();
                 pi.ConverterParameter = pi.FormatString;
             }
 
-            var underlyingType = Nullable.GetUnderlyingType(pi.Descriptor.PropertyType);
-            if ((pi.Descriptor.PropertyType == typeof(DateTime) || underlyingType == typeof(DateTime))
+            var underlyingType = Nullable.GetUnderlyingType(pi.PropertyType);
+            if ((pi.PropertyType == typeof(DateTime) || underlyingType == typeof(DateTime))
                 && pi.Converter == null
                 && !string.IsNullOrWhiteSpace(pi.FormatString))
             {
@@ -636,7 +469,142 @@ namespace PropertyTools.Wpf
                 pi.ConverterParameter = pi.FormatString;
             }
 
-            pi.TrySetEnumMetadata(this, this, instance);
+            pi.TrySetEnumMetadata(this, customPropertyDescriptorOperator, instance);
+        }
+        
+        private void SetDynamicProperties(PropertyItem pi, object instance, Type declaringType)
+        {
+            var (isOptonal, optionalPropertyName) = customPropertyDescriptorOperator.GetOptional(pi.Descriptor, declaringType, instance);
+            if (isOptonal)
+            {
+                pi.IsOptional = true;
+
+                if (optionalPropertyName != null)
+                {
+                    pi.OptionalDescriptor = pi.GetDescriptor(optionalPropertyName);
+                }
+            }
+
+            var (selectorStyle, radioButtonsLimit) = customPropertyDescriptorOperator.GetSelectorStyle(pi.Descriptor, declaringType, instance);
+            if (selectorStyle != null)
+            {
+                pi.SelectorStyle = selectorStyle.Value;
+                pi.RadioButtonsLimit = radioButtonsLimit;
+            }
+
+            var selectorMode = customPropertyDescriptorOperator.GetSelectorMode(pi.Descriptor, declaringType, instance);
+            if (selectorMode != null)
+            {
+                pi.SelectorMode = selectorMode.Value;
+            }
+
+            var svPath = customPropertyDescriptorOperator.GetSelectedValuePath(pi.Descriptor, declaringType, instance);
+            if (svPath != null)
+            {
+                pi.SelectedValuePath = svPath;
+            }
+
+            var dmPath = customPropertyDescriptorOperator.GetDisplayMemberPath(pi.Descriptor, declaringType, instance);
+            if (dmPath != null)
+            {
+                pi.DisplayMemberPath = dmPath;
+            }
+
+            var itemSourcePropertyName = customPropertyDescriptorOperator.GetItemsSourceProperty(pi.Descriptor, declaringType, instance);
+            if (itemSourcePropertyName != null)
+            {
+                string itemsSourceDescriptor_PropertyNameOnly;
+
+                var arrayIndex = itemSourcePropertyName.IndexOf('[');
+                if (arrayIndex >= 0)
+                {
+                    itemsSourceDescriptor_PropertyNameOnly = itemSourcePropertyName.Substring(0, arrayIndex);
+                    pi.ItemsSourceDescriptor_PropertyNameWithIndexer = itemSourcePropertyName;
+                }
+                else
+                {
+                    itemsSourceDescriptor_PropertyNameOnly = itemSourcePropertyName;
+                }
+
+                pi.ItemsSourceDescriptor = pi.GetDescriptor(itemsSourceDescriptor_PropertyNameOnly);
+            }
+
+            var converterType = customPropertyDescriptorOperator.GetConverterType(pi.Descriptor, declaringType, instance);
+            if (converterType != null)
+            {
+                pi.Converter = Activator.CreateInstance(converterType) as IValueConverter;
+            }
+
+            var isEditable = customPropertyDescriptorOperator.IsEditable(pi.Descriptor, declaringType, instance);
+            if (isEditable != null)
+            {
+                pi.IsEditable = isEditable.Value;
+            }
+
+            var sortIndex = customPropertyDescriptorOperator.GetSortIndex(pi.Descriptor, declaringType, instance);
+            if (sortIndex != null)
+            {
+                pi.SortIndex = sortIndex.Value;
+            }
+
+            var formatString = customPropertyDescriptorOperator.GetFormatString(pi.Descriptor, declaringType, instance);
+            if (formatString != null)
+            {
+                pi.FormatString = formatString;
+            }
+
+            var (enableByPropertyName, enableByPropertyValue) =
+               customPropertyDescriptorOperator.GetEnableByAttribute(pi.Descriptor, declaringType, instance);
+            if (enableByPropertyName != null)
+            {
+                pi.IsEnabledDescriptor = pi.GetDescriptor(enableByPropertyName);
+                pi.IsEnabledValue = enableByPropertyValue;
+            }
+
+            var dataType = customPropertyDescriptorOperator.GetDataType(pi.Descriptor, declaringType, instance);
+            if (dataType != null)
+            {
+                pi.DataTypes.Add(dataType.Value);
+                switch (dataType.Value)
+                {
+                    case DataType.MultilineText:
+                        pi.AcceptsReturn = true;
+                        break;
+                    case DataType.Password:
+                        pi.IsPassword = true;
+                        break;
+                }
+            }
+
+            ProgressAttribute? pa = customPropertyDescriptorOperator.GetEntire<ProgressAttribute>(pi.Descriptor, declaringType, instance);
+            if (pa != null)
+            {
+                pi.IsProgress = true;
+                pi.ProgressMinimum = pa.Minimum;
+                pi.ProgressMaximum = pa.Maximum;
+            }
+
+            SlidableAttribute? sa = customPropertyDescriptorOperator.GetEntire<SlidableAttribute>(pi.Descriptor, declaringType, instance);
+            if (sa != null)
+            {
+                pi.IsSlidable = true;
+                pi.SliderMinimum = sa.Minimum;
+                pi.SliderMaximum = sa.Maximum;
+                pi.SliderSmallChange = sa.SmallChange;
+                pi.SliderLargeChange = sa.LargeChange;
+                pi.SliderSnapToTicks = sa.SnapToTicks;
+                pi.SliderTickFrequency = sa.TickFrequency;
+            }
+
+            SpinnableAttribute? spa = customPropertyDescriptorOperator.GetEntire<SpinnableAttribute>(pi.Descriptor, declaringType, instance);
+            if (spa != null)
+            {
+                pi.IsSpinnable = true;
+                pi.SpinMinimum = spa.Minimum;
+                pi.SpinMaximum = spa.Maximum;
+                pi.SpinSmallChange = spa.SmallChange;
+                pi.SpinLargeChange = spa.LargeChange;
+            }
         }
 
         /// <summary>
@@ -647,31 +615,6 @@ namespace PropertyTools.Wpf
         /// <param name="instance">The instance.</param>
         protected virtual void SetAttribute(Attribute attribute, PropertyItem pi, object instance)
         {
-            var ssa = attribute as SelectorStyleAttribute;
-            if (ssa != null)
-            {
-                pi.SelectorStyle = ssa.SelectorStyle;
-                pi.RadioButtonsLimit = ssa.RadioButtonsLimit;
-            }
-
-            var sma = attribute as SelectorModeAttribute;
-            if (sma != null)
-            {
-                pi.SelectorMode = sma.SelectorMode;
-            }
-
-            var svpa = attribute as SelectedValuePathAttribute;
-            if (svpa != null)
-            {
-                pi.SelectedValuePath = svpa.Path;
-            }
-
-            var dmpa = attribute as DisplayMemberPathAttribute;
-            if (dmpa != null)
-            {
-                pi.DisplayMemberPath = dmpa.Path;
-            }
-
             var f = attribute as FontAttribute;
             if (f != null)
             {
@@ -722,21 +665,6 @@ namespace PropertyTools.Wpf
                 pi.IsDirectoryPath = true;
             }
 
-            var da = attribute as DataTypeAttribute;
-            if (da != null)
-            {
-                pi.DataTypes.Add(da.DataType);
-                switch (da.DataType)
-                {
-                    case DataType.MultilineText:
-                        pi.AcceptsReturn = true;
-                        break;
-                    case DataType.Password:
-                        pi.IsPassword = true;
-                        break;
-                }
-            }
-
             var cpa = attribute as ColumnsPropertyAttribute;
             if (cpa != null)
             {
@@ -768,25 +696,16 @@ namespace PropertyTools.Wpf
 
                         if (elementType != null)
                         {
-                            var elementProperty = elementType.GetProperty(column.PropertyName);
+                            var elementProperty = GetPropertyCollection(elementType).Cast<PropertyDescriptor>()
+                                .FirstOrDefault(x => x.Name == column.PropertyName);
 
-                            object[] converterAttributes = elementProperty?.GetCustomAttributes(typeof(ConverterAttribute), true);
-                            if (converterAttributes != null && converterAttributes.Length > 0)
+                            var converterType = customPropertyDescriptorOperator.GetConverterType(elementProperty, elementType, instance: instance);
+                            if (converterType != null)
                             {
-                                Type converterType = ((ConverterAttribute)converterAttributes[0]).ConverterType;
-                                if (converterType != null)
-                                {
-                                    converter = Activator.CreateInstance(converterType) as IValueConverter;
-                                }
+                                converter = Activator.CreateInstance(converterType) as IValueConverter;
                             }
 
-                            string description =
-                                elementProperty?.GetCustomAttributes(typeof(PropertyTools.DataAnnotations.DescriptionAttribute), true)
-                                    .Cast<PropertyTools.DataAnnotations.DescriptionAttribute>().FirstOrDefault()?.Description
-                                ??
-                                elementProperty?.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), true)
-                                    .Cast<System.ComponentModel.DescriptionAttribute>().FirstOrDefault()?.Description
-                                ;
+                            string description = customPropertyDescriptorOperator.GetDescription(elementProperty, elementType, instance: instance);
 
                             if (!string.IsNullOrWhiteSpace(description))
                             {
@@ -807,8 +726,9 @@ namespace PropertyTools.Wpf
                             CanSort = column.IsSortable,
                             SelectorStyle = column.SelectorStyle,
                             SelectorMode = column.SelectorMode,
-                            AutoUpdateText = column.AutoUpdateText
-                        }.ConfigureSelectorDefinition(column);
+                            AutoUpdateText = column.AutoUpdateText,
+							DataTypes = column.DataTypes,
+						}.ConfigureSelectorDefinition(column);
 
                         if (column.ItemsSourcePropertyName != null)
                         {
@@ -843,34 +763,12 @@ namespace PropertyTools.Wpf
                 pi.IsEasyInsertByMouseEnabled = eia.EasyInsertByMouse;
             }
 
-            var sia = attribute as SortIndexAttribute;
-            if (sia != null)
-            {
-                pi.SortIndex = sia.SortIndex;
-            }
-
-            var eba = attribute as EnableByAttribute;
-            if (eba != null)
-            {
-                pi.IsEnabledDescriptor = pi.GetDescriptor(eba.PropertyName);
-                pi.IsEnabledValue = eba.PropertyValue;
-            }
 
             var vba = attribute as VisibleByAttribute;
             if (vba != null)
             {
                 pi.IsVisibleDescriptor = pi.GetDescriptor(vba.PropertyName);
                 pi.IsVisibleValue = vba.PropertyValue;
-            }
-
-            var oa = attribute as OptionalAttribute;
-            if (oa != null)
-            {
-                pi.IsOptional = true;
-                if (oa.PropertyName != null)
-                {
-                    pi.OptionalDescriptor = pi.GetDescriptor(oa.PropertyName);
-                }
             }
 
             var ila = attribute as IndentationLevelAttribute;
@@ -883,6 +781,7 @@ namespace PropertyTools.Wpf
             if (ra != null)
             {
                 pi.RadioDescriptor = pi.GetDescriptor(ra.PropertyName);
+                pi.RadioDescriptorPropertyType = customPropertyDescriptorOperator.GetDescriptorPropertyType(pi.RadioDescriptor, null, instance);
                 pi.RadioValue = ra.Value;
             }
 
@@ -896,18 +795,6 @@ namespace PropertyTools.Wpf
                 pi.IsContent = true;
             }
 
-            var ea = attribute as System.ComponentModel.DataAnnotations.EditableAttribute;
-            if (ea != null)
-            {
-                pi.IsEditable = ea.AllowEdit;
-            }
-
-            var ea2 = attribute as DataAnnotations.EditableAttribute;
-            if (ea2 != null)
-            {
-                pi.IsEditable = ea2.AllowEdit;
-            }
-
             if (attribute is AutoUpdateTextAttribute)
             {
                 pi.AutoUpdateText = true;
@@ -918,12 +805,6 @@ namespace PropertyTools.Wpf
 			{
 				pi.TextWrapping = textWrapping;
 			}
-
-			var ispa = attribute as ItemsSourcePropertyAttribute;
-            if (ispa != null)
-            {
-                pi.ItemsSourceDescriptor = pi.GetDescriptor(ispa.PropertyName);
-            }
 
             var liispa = attribute as ListItemItemsSourcePropertyAttribute;
             if (liispa != null)
@@ -958,47 +839,7 @@ namespace PropertyTools.Wpf
                 pi.DefaultExtensionDescriptor = pi.GetDescriptor(dea.PropertyName);
             }
 
-            var fsa = attribute as FormatStringAttribute;
-            if (fsa != null)
-            {
-                pi.FormatString = fsa.FormatString;
-            }
 
-            var coa = attribute as ConverterAttribute;
-            if (coa != null)
-            {
-                pi.Converter = Activator.CreateInstance(coa.ConverterType) as IValueConverter;
-            }
-
-            var pa = attribute as ProgressAttribute;
-            if (pa != null)
-            {
-                pi.IsProgress = true;
-                pi.ProgressMinimum = pa.Minimum;
-                pi.ProgressMaximum = pa.Maximum;
-            }
-
-            var sa = attribute as SlidableAttribute;
-            if (sa != null)
-            {
-                pi.IsSlidable = true;
-                pi.SliderMinimum = sa.Minimum;
-                pi.SliderMaximum = sa.Maximum;
-                pi.SliderSmallChange = sa.SmallChange;
-                pi.SliderLargeChange = sa.LargeChange;
-                pi.SliderSnapToTicks = sa.SnapToTicks;
-                pi.SliderTickFrequency = sa.TickFrequency;
-            }
-
-            var spa = attribute as SpinnableAttribute;
-            if (spa != null)
-            {
-                pi.IsSpinnable = true;
-                pi.SpinMinimum = spa.Minimum;
-                pi.SpinMaximum = spa.Maximum;
-                pi.SpinSmallChange = spa.SmallChange;
-                pi.SpinLargeChange = spa.LargeChange;
-            }
 
             var wpa = attribute as WidePropertyAttribute;
             if (wpa != null)
@@ -1048,16 +889,22 @@ namespace PropertyTools.Wpf
             }
         }
 
-        /// <inheritdoc/>
-        public virtual IEnumerable<Enum> GetEnumValues(IPropertyItem pi, object instance, bool browsableOnly = true)
-        {
-            return new DefaultEnumValuesFilterOperator().GetEnumValues(pi, instance, browsableOnly);
-        }
+        /// <summary>
+        /// Gets or set propertyDescriptor operator.
+        /// </summary>
+        /// <remarks>
+        /// Call <see cref="UsePropertyDescriptorOperator(IPropertyDescriptorOperator)"/> to assign new <see cref="IPropertyDescriptorOperator"/>.
+        /// </remarks>
+        protected IPropertyDescriptorOperator customPropertyDescriptorOperator { get; private set; }
 
         /// <inheritdoc/>
-        public virtual IEnumerable<object> GetEnumValuesWithNullEntry(IPropertyItem pi, object instance, bool nullAtStart, bool browsableOnly = true)
+        public void UsePropertyDescriptorOperator(IPropertyDescriptorOperator propertyDescriptorOperator)
         {
-            return new DefaultEnumValuesFilterOperator().GetEnumValuesWithNullEntry(pi, instance, nullAtStart, browsableOnly);
+            ArgumentNullException.ThrowIfNull(propertyDescriptorOperator);
+
+            customPropertyDescriptorOperator = propertyDescriptorOperator;
         }
+
+        public IPropertyDescriptorOperator GetPropertyDescriptorOperator() => customPropertyDescriptorOperator;        
     }
 }
