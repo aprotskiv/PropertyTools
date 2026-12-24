@@ -24,7 +24,7 @@ namespace PropertyTools.DataAnnotations
 		public FormatStringAttribute(string fs, bool applyInEditor = ApplyInEditorDefaultValue)
 		{
 			this.Format = fs;
-			this.ApplyInEditor = true;
+			this.ApplyInEditor = applyInEditor;
 		}
 
 		/// <summary>
