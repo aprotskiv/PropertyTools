@@ -72,7 +72,7 @@ namespace PropertyTools.DataAnnotations
             bool autoUpdateText = false)
 			: this(propertyName, header, itemsSourcePropertyName)
 		{
-			this.FormatString = formatString;
+			this.FormatString = new FormatStringSettings(formatString);
 			this.Width = width;
 			this.Alignment = alignment;
 			this.IsReadOnly = isReadOnly;
@@ -109,10 +109,10 @@ namespace PropertyTools.DataAnnotations
 		public int ColumnIndex { get; set; }
 
 		/// <summary>
-		/// Gets or sets the format string.
+		/// Gets or sets the format string settings.
 		/// </summary>
-		/// <value>The format string.</value>
-		public string FormatString { get; set; }
+		/// <value>The format string settings.</value>
+		public FormatStringSettings FormatString { get; set; }
 
 		/// <summary>
 		/// Gets or sets the header.
