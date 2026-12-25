@@ -29,5 +29,5 @@ namespace PropertyTools.Wpf
         /// </summary>
         /// <value>The width.</value>
         public GridLength Width { get; set; }
-    }
+	}
 }

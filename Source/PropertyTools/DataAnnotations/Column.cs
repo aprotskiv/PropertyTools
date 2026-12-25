@@ -173,5 +173,27 @@ namespace PropertyTools.DataAnnotations
 		/// </summary>
 		/// <value>The default column sort direction.</value>
 		public ListSortDirection? DefaultSortDirection { get; set; }
+
+		/// <summary>
+		/// Gets or sets the name of a property that determines the state of the cell.
+		/// </summary>
+		/// <value>
+		/// The name of the related property.
+		/// </value>
+		public string IsEnabledByProperty { get; set; }
+
+		/// <summary>
+		/// Gets or sets the value that enables the property / cell.
+		/// </summary>
+		/// <remarks>This property is used if the <see cref="IsEnabledByProperty"/> property is set.</remarks>
+		public object IsEnabledByValue { get; set; }
+
+		/// <summary>
+		/// Gets or sets the name of a property that is used to store just loaded image.
+		/// </summary>
+		/// <value>
+		/// The name of the related property.
+		/// </value>
+		public string CachedImageProperty { get; set; }
 	}
 }
