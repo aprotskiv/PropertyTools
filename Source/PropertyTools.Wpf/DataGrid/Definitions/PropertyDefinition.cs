@@ -50,11 +50,11 @@ namespace PropertyTools.Wpf
         /// <value>The converter parameter.</value>
         public object ConverterParameter { get; set; }
 
-        /// <summary>
-        /// Gets or sets the format string.
-        /// </summary>
-        /// <value>The format string.</value>
-        public string FormatString { get; set; }
+		/// <summary>
+		/// Gets or sets the format string settings.
+		/// </summary>
+		/// <value>The format string settings.</value>
+		public FormatStringSettings FormatString { get; set; }
 
 		/// <summary>
 		/// Gets or set the data types.
