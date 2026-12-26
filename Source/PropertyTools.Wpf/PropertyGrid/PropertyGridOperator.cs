@@ -798,7 +798,8 @@ namespace PropertyTools.Wpf
                 pi.IsContent = true;
             }
 
-            if (attribute is AutoUpdateTextAttribute)
+			var isAutoUpdateText = customPropertyDescriptorOperator.GetAutoUpdateText(pi.Descriptor, pi.Descriptor.ComponentType, instance);
+			if (isAutoUpdateText == true)
             {
                 pi.AutoUpdateText = true;
             }
